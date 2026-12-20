@@ -103,6 +103,32 @@ describe('ReportController', () => {
     })
   })
 
+  it('sends a task completion change through the callable', async () => {
+    const changed = { answerKey: 'user-123', completed: false }
+    FirebaseFunctionsController.callHttpsCallableFunction.mockResolvedValue({
+      data: changed,
+    })
+
+    await expect(
+      reportController.setTaskCompletion({
+        report: mockReport,
+        test: mockTestUser,
+        taskKey: '0',
+        completed: false,
+      }),
+    ).resolves.toEqual(changed)
+    expect(
+      FirebaseFunctionsController.callHttpsCallableFunction,
+    ).toHaveBeenCalledWith('setTaskCompletion', {
+      answersDocId: 'answer-789',
+      userDocId: 'user-123',
+      studyId: 'test-456',
+      answerType: 'USER',
+      taskKey: '0',
+      completed: false,
+    })
+  })
+
   describe('removeReport', () => {
     it('should use heuristicAnswers for HEURISTIC test type', async () => {
       const result = await reportController.removeReport({

@@ -28,5 +28,6 @@ export {
 export {
   removeStudyReport,
   setStudyReportHidden,
+  setTaskCompletion,
 } from '../features/studyReports/index.js'
 export { deleteAuth } from '../features/users/index.js'

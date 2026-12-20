@@ -50,23 +50,27 @@ export class StudyReportService {
    * @param {import('../../../shared/repositories/FirestoreAnswerRepository.js').FirestoreAnswerRepository} deps.answerRepository
    * @param {import('../../../shared/repositories/FirestoreStudyRepository.js').FirestoreStudyRepository} deps.studyRepository
    * @param {{ delete: Function }} deps.FieldValue
+   * @param {{ create: Function }} [deps.auditTrailRepository] Only needed by setTaskCompletion
    */
   constructor({
     userRepository,
     answerRepository,
     studyRepository,
     FieldValue,
+    auditTrailRepository,
   }) {
     this.userRepository = userRepository
     this.answerRepository = answerRepository
     this.studyRepository = studyRepository
     this.FieldValue = FieldValue
+    this.auditTrailRepository = auditTrailRepository
   }
 
   /**
    * @param {object} params
    * @param {string} params.uid
    * @param {object} params.input
+   * @param {number[]} [params.allowedRoles]
    * @returns {Promise<{
    *   answersDocId: string,
    *   userDocId: string,
@@ -76,9 +80,13 @@ export class StudyReportService {
    *   answersMap: object,
    * }>}
    */
-  async authorize({ uid, input }) {
-    const { answersDocId, userDocId, studyId = null, answerType = null } =
-      input || {}
+  async authorize({ uid, input, allowedRoles = [ROLE.ADMIN, ROLE.MANAGER] }) {
+    const {
+      answersDocId,
+      userDocId,
+      studyId = null,
+      answerType = null,
+    } = input || {}
 
     const [answerData, isSuperAdmin] = await Promise.all([
       this.answerRepository.get(answersDocId),
@@ -95,7 +103,9 @@ export class StudyReportService {
     if (!study) {
       fail(
         'not-found',
-        resolvedStudyId ? 'Study not found' : 'Study not found for answersDocId',
+        resolvedStudyId
+          ? 'Study not found'
+          : 'Study not found for answersDocId',
       )
     }
     if (studyId && study.answersDocId && study.answersDocId !== answersDocId) {
@@ -103,7 +113,7 @@ export class StudyReportService {
     }
 
     assertStudyAccess(study, uid, isSuperAdmin, {
-      allowedRoles: [ROLE.ADMIN, ROLE.MANAGER],
+      allowedRoles,
       message: 'Managing study reports is not permitted',
     })
 
@@ -185,5 +195,91 @@ export class StudyReportService {
       answersDocId: context.answersDocId,
       userDocId: context.userDocId,
     }
+  }
+
+  /**
+   * Corrects whether a participant completed a task. The participant's own
+   * answer is kept in `completionEdit`, which is removed again when the
+   * correction is undone.
+   *
+   * @param {object} params
+   * @param {string} params.uid
+   * @param {object} params.input
+   * @returns {Promise<{
+   *   answerKey: string,
+   *   completed: boolean,
+   *   completionEdit: { original: boolean, editedBy: string, editedAt: number }|null,
+   * }>}
+   */
+  async setTaskCompletion({ uid, input }) {
+    const { answersDocId, answerKey, collectionKey, study, answersMap } =
+      await this.authorize({ uid, input, allowedRoles: [ROLE.ADMIN] })
+
+    const { taskKey, completed } = input
+    const answer = answersMap[answerKey]
+    const tasks = answer?.tasks || {}
+    if (!Object.hasOwn(tasks, taskKey)) fail('not-found', 'Task not found')
+
+    const task = tasks[taskKey]
+    const previous = task?.completed === true
+    if (!previous && task?.attempted !== true) {
+      fail('failed-precondition', 'The participant has not done this task')
+    }
+    if (previous === completed) {
+      return {
+        answerKey,
+        completed,
+        completionEdit: task.completionEdit ?? null,
+      }
+    }
+
+    const original = task.completionEdit?.original ?? previous
+    const completionEdit =
+      completed === original
+        ? null
+        : { original, editedBy: uid, editedAt: Date.now() }
+
+    // `attempted` keeps a task marked as not completed from reading as not
+    // started.
+    const tasksPath = `${collectionKey}.${answerKey}.tasks`
+    if (Array.isArray(tasks)) {
+      // A dotted path into an array would replace the whole array with a map.
+      const updatedTasks = [...tasks]
+      updatedTasks[taskKey] = {
+        ...task,
+        completed,
+        attempted: true,
+        completionEdit,
+      }
+      await this.answerRepository.update(answersDocId, {
+        [tasksPath]: updatedTasks,
+      })
+    } else {
+      const taskPath = `${tasksPath}.${taskKey}`
+      await this.answerRepository.update(answersDocId, {
+        [`${taskPath}.completed`]: completed,
+        [`${taskPath}.attempted`]: true,
+        [`${taskPath}.completionEdit`]:
+          completionEdit ?? this.FieldValue.delete(),
+      })
+    }
+
+    const actor = await this.userRepository.get(uid)
+    await this.auditTrailRepository.create(study.id, {
+      action: 'answer.taskCompletionChanged',
+      actorId: uid,
+      actorEmail: actor?.email || '',
+      target: answerKey,
+      targetLabel: answer.fullName || answerKey,
+      targetType: 'taskAnswer',
+      details: {
+        taskKey,
+        taskName: study.testStructure?.userTasks?.[taskKey]?.taskName || '',
+        before: previous,
+        after: completed,
+      },
+    })
+
+    return { answerKey, completed, completionEdit }
   }
 }

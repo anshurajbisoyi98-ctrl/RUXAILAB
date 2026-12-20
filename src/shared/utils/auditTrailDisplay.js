@@ -172,6 +172,17 @@ export function auditDescriptionDisplay(event, t, te) {
     })
   }
 
+  if (event?.action === 'answer.taskCompletionChanged') {
+    const outcome = (completed) =>
+      valueLabel(completed ? 'taskCompleted' : 'taskNotFinished', t, te)
+    return translate(t, 'auditTrail.descriptions.taskCompletionChanged', {
+      target,
+      task: details.taskName || details.taskKey,
+      before: outcome(details.before),
+      after: outcome(details.after),
+    })
+  }
+
   return target
 }
 

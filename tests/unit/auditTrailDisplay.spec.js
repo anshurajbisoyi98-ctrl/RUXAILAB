@@ -15,6 +15,10 @@ const translations = {
   'auditTrail.descriptions.storageFileDeleted': 'Deleted {target}',
   'auditTrail.descriptions.reportDownloadRequested':
     'Requested a report download for {target}',
+  'auditTrail.descriptions.taskCompletionChanged':
+    'Changed "{task}" for {target} from {before} to {after}',
+  'auditTrail.values.taskCompleted': 'Completed',
+  'auditTrail.values.taskNotFinished': 'Could not finish',
   'auditTrail.values.public': 'Public',
   'auditTrail.values.private': 'Private',
   'auditTrail.values.empty': 'Empty',
@@ -107,5 +111,26 @@ describe('auditTrailDisplay', () => {
         te,
       ),
     ).toBe('Requested a report download for Checkout usability study')
+  })
+
+  it('describes a corrected task outcome', () => {
+    expect(
+      auditDescriptionDisplay(
+        {
+          action: 'answer.taskCompletionChanged',
+          targetLabel: 'Ana',
+          details: {
+            taskKey: '0',
+            taskName: 'Find a product',
+            before: true,
+            after: false,
+          },
+        },
+        t,
+        te,
+      ),
+    ).toBe(
+      'Changed "Find a product" for Ana from Completed to Could not finish',
+    )
   })
 })

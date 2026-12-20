@@ -45,6 +45,19 @@ jest.mock('vue-router', () => ({
   useRouter: () => ({ replace: jest.fn(() => Promise.resolve()) }),
 }))
 jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
+const mockSetTaskCompletion = jest.fn()
+jest.mock('@/shared/controllers/ReportController', () => ({
+  __esModule: true,
+  default: class {
+    setTaskCompletion(payload) {
+      return mockSetTaskCompletion(payload)
+    }
+  },
+}))
+jest.mock('@/shared/utils/toast', () => ({
+  showError: jest.fn(),
+  showSuccess: jest.fn(),
+}))
 jest.mock(
   '@/ux/UserTest/components/dialogs/SessionAnalyticsDialog.vue',
   () => ({ name: 'SessionAnalyticsDialog', render: () => null }),
@@ -196,5 +209,53 @@ describe('UserAnalytics task answer preview', () => {
 
   it('shows a dash when the paragraph or short answer is empty', () => {
     expect(previews().slice(3)).toEqual(['-', '-'])
+  })
+})
+
+describe('UserAnalytics task completion', () => {
+  const study = {
+    answersDocId: 'answers-1',
+    testType: 'USER',
+    testAdmin: { userDocId: 'owner' },
+    studyRoleMap: { owner: 0, manager: 4 },
+  }
+
+  afterEach(() => {
+    mockStore.getters.test = { answersDocId: 'answers-1' }
+    delete mockStore.getters.user
+  })
+
+  it('only lets study admins edit it', async () => {
+    mockStore.getters.test = study
+    const wrapper = mountView()
+    expect(wrapper.vm.canEditCompletion).toBe(false)
+
+    mockStore.getters.user = { id: 'manager', accessLevel: 1 }
+    expect(wrapper.vm.canEditCompletion).toBe(false)
+
+    mockStore.getters.user = { id: 'owner', accessLevel: 1 }
+    expect(wrapper.vm.canEditCompletion).toBe(true)
+  })
+
+  it('updates the loaded answers only after the change is saved', async () => {
+    mockStore.commit = jest.fn()
+    const wrapper = mountView()
+    wrapper.vm.dialogItem = { userDocId: 'u1', tasks: {} }
+
+    mockSetTaskCompletion.mockRejectedValueOnce(new Error('denied'))
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    await wrapper.vm.changeCompletion({ taskId: '0' }, false)
+    expect(mockStore.commit).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+
+    const result = { answerKey: 'u1', completed: false, completionEdit: {} }
+    mockSetTaskCompletion.mockResolvedValueOnce(result)
+    await wrapper.vm.changeCompletion({ taskId: '0' }, false)
+    expect(mockStore.commit).toHaveBeenCalledWith('SET_TASK_COMPLETION_EDIT', {
+      ...result,
+      taskKey: '0',
+    })
   })
 })

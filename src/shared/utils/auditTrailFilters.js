@@ -11,6 +11,7 @@ const ACTIVITY_ACTIONS = {
     'cooperator.invitationCancelled',
   ]),
   files: new Set(['storage.fileDeleted']),
+  answers: new Set(['answer.taskCompletionChanged']),
   reports: new Set(['report.downloadRequested']),
 }
 

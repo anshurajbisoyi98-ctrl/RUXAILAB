@@ -38,6 +38,16 @@ export default class ReportController {
   }
 
   /**
+   * Correct whether a participant completed a task. Throws when it fails.
+   */
+  async setTaskCompletion({ report, test, taskKey, completed }) {
+    return callStudyReportFunction(
+      'setTaskCompletion',
+      toStudyReportPayload({ report, test, extra: { taskKey, completed } }),
+    )
+  }
+
+  /**
    * Remove a participant report from the answers document.
    * For USER studies, also deletes associated transcription and sentiment documents.
    *

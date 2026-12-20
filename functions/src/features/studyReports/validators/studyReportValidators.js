@@ -17,3 +17,12 @@ export const setStudyReportHiddenValidator = {
   ...studyReportIdentity,
   hidden: { type: 'boolean', required: true },
 }
+
+/**
+ * Request validator document for setTaskCompletion.
+ */
+export const setTaskCompletionValidator = {
+  ...studyReportIdentity,
+  taskKey: { type: 'string', required: true },
+  completed: { type: 'boolean', required: true },
+}

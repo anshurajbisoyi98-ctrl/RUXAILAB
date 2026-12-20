@@ -479,6 +479,7 @@
       "settings": "Cambios de configuración",
       "team": "Acceso del equipo",
       "files": "Cambios en archivos",
+      "answers": "Cambios en respuestas",
       "reports": "Descargas de informes",
       "anyTime": "Cualquier momento",
       "last7Days": "Últimos 7 días",
@@ -507,6 +508,9 @@
       "storage": {
         "fileDeleted": "Archivo de almacenamiento eliminado"
       },
+      "answer": {
+        "taskCompletionChanged": "Finalización de tarea modificada"
+      },
       "report": {
         "downloadRequested": "Descarga de informe solicitada"
       }
@@ -524,6 +528,7 @@
       "cooperatorRemoved": "Se eliminó a {target} del estudio",
       "cooperatorInvitationCancelled": "Se canceló la invitación para {target}",
       "storageFileDeleted": "Se eliminó {target}",
+      "taskCompletionChanged": "Se cambió \"{task}\" de {target} de {before} a {after}",
       "reportDownloadRequested": "Se solicitó descargar un informe de {target}"
     },
     "fields": {
@@ -547,7 +552,9 @@
       "draft": "Borrador",
       "published": "Publicado",
       "active": "Activo",
-      "closed": "Cerrado"
+      "closed": "Cerrado",
+      "taskCompleted": "Completado",
+      "taskNotFinished": "No pudo terminar"
     },
     "roles": {
       "admin": "Admin",
@@ -3444,6 +3451,10 @@
       "answerType": "Tipo de respuesta",
       "tip": "Consejo",
       "completion": "Finalización",
+      "completionEdited": "Editado",
+      "completionEditedHint": "Modificado por un administrador del estudio el {date}. El participante respondió: {original}",
+      "changeCompletion": "Cambiar finalización",
+      "completionUpdateError": "No se pudo actualizar la tarea. Inténtalo de nuevo.",
       "answer": "Respuesta",
       "observations": "Observaciones",
       "recordings": "Grabaciones",

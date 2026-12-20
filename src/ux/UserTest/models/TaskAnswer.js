@@ -31,6 +31,7 @@ export default class TaskAnswer {
     startedAt,
     endedAt,
     participationMode,
+    completionEdit,
   } = {}) {
     this.taskId = taskId ?? null
     this.taskAnswer = taskAnswer ?? ''
@@ -69,6 +70,8 @@ export default class TaskAnswer {
     this.endedAt = endedAt ?? null
     // "mobile-task-instructions" when the server accepted the outcome.
     this.participationMode = participationMode ?? null
+    // Set when a study admin corrected `completed`.
+    this.completionEdit = completionEdit ?? null
   }
 
   static toModel(data) {
@@ -128,6 +131,9 @@ export default class TaskAnswer {
     if (this.endedAt != null) payload.endedAt = this.endedAt
     if (this.participationMode != null) {
       payload.participationMode = this.participationMode
+    }
+    if (this.completionEdit != null) {
+      payload.completionEdit = this.completionEdit
     }
     return payload
   }

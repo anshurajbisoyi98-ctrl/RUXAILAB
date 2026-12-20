@@ -479,6 +479,7 @@
       "settings": "Settings changes",
       "team": "Team access",
       "files": "File changes",
+      "answers": "Answer changes",
       "reports": "Report downloads",
       "anyTime": "Any time",
       "last7Days": "Last 7 days",
@@ -507,6 +508,9 @@
       "storage": {
         "fileDeleted": "Storage file deleted"
       },
+      "answer": {
+        "taskCompletionChanged": "Task completion changed"
+      },
       "report": {
         "downloadRequested": "Report download requested"
       }
@@ -524,6 +528,7 @@
       "cooperatorRemoved": "Removed {target} from the study",
       "cooperatorInvitationCancelled": "Cancelled invitation for {target}",
       "storageFileDeleted": "Deleted {target}",
+      "taskCompletionChanged": "Changed \"{task}\" for {target} from {before} to {after}",
       "reportDownloadRequested": "Requested a report download for {target}"
     },
     "fields": {
@@ -547,7 +552,9 @@
       "draft": "Draft",
       "published": "Published",
       "active": "Active",
-      "closed": "Closed"
+      "closed": "Closed",
+      "taskCompleted": "Completed",
+      "taskNotFinished": "Could not finish"
     },
     "roles": {
       "admin": "Admin",
@@ -3519,6 +3526,10 @@
       "answerType": "Answer type",
       "tip": "Tip",
       "completion": "Completion",
+      "completionEdited": "Edited",
+      "completionEditedHint": "Changed by a study admin on {date}. The participant answered: {original}",
+      "changeCompletion": "Change completion",
+      "completionUpdateError": "The task could not be updated. Please try again.",
       "answer": "Answer",
       "observations": "Observations",
       "recordings": "Recordings",

@@ -449,7 +449,7 @@
                         title: $t('analytics.testDetails.completion'),
                         key: 'statusLabel',
                         sortable: false,
-                        width: 150,
+                        width: 190,
                       },
                       {
                         title: $t('analytics.testDetails.answer'),
@@ -543,20 +543,12 @@
                     </template>
 
                     <template #item.statusLabel="{ item }">
-                      <v-chip
-                        size="small"
-                        variant="tonal"
-                        :color="item.statusColor"
-                      >
-                        <v-icon size="14" start>
-                          {{
-                            item.completed
-                              ? 'mdi-check-circle'
-                              : 'mdi-progress-close'
-                          }}
-                        </v-icon>
-                        {{ item.statusLabel }}
-                      </v-chip>
+                      <TaskCompletionCell
+                        :task="item"
+                        :editable="canEditCompletion"
+                        :saving="savingTaskKey === item.taskId"
+                        @change="changeCompletion(item, $event)"
+                      />
                     </template>
 
                     <template #item.answerPreview="{ item }">
@@ -672,6 +664,13 @@ import { ref, computed, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useRoute, useRouter } from 'vue-router'
 import { formatTime } from '@/shared/utils/timeUtils'
+import { showError, showSuccess } from '@/shared/utils/toast'
+import {
+  STUDY_ROLE,
+  resolveStudyAccess,
+} from '@/shared/utils/studyAccessPolicy'
+import ReportController from '@/shared/controllers/ReportController'
+import TaskCompletionCell from './TaskCompletionCell.vue'
 import TaskDetailsModal from './TaskDetailsModal.vue'
 import SessionAnalyticsDialog from '../dialogs/SessionAnalyticsDialog.vue'
 import { useI18n } from 'vue-i18n'
@@ -1000,6 +999,38 @@ const taskSummaryRows = computed(() => {
     }
   })
 })
+
+const reportController = new ReportController()
+const savingTaskKey = ref(null)
+
+const canEditCompletion = computed(
+  () =>
+    resolveStudyAccess(store.getters.test, store.getters.user).role ===
+    STUDY_ROLE.ADMIN,
+)
+
+const changeCompletion = async (task, completed) => {
+  if (savingTaskKey.value !== null) return
+  savingTaskKey.value = task.taskId
+  try {
+    const result = await reportController.setTaskCompletion({
+      report: dialogItem.value,
+      test: store.getters.test,
+      taskKey: task.taskId,
+      completed,
+    })
+    store.commit('SET_TASK_COMPLETION_EDIT', {
+      ...result,
+      taskKey: task.taskId,
+    })
+    showSuccess('alerts.genericSuccess')
+  } catch (error) {
+    console.error('Failed to update task completion:', error)
+    showError('analytics.testDetails.completionUpdateError')
+  } finally {
+    savingTaskKey.value = null
+  }
+}
 
 const tableHeaders = computed(() => {
   const dynamicTaskHeaders = taskColumns.value.map((t, i) => ({

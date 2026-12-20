@@ -279,6 +279,16 @@ export default {
           value
       }
     },
+    SET_TASK_COMPLETION_EDIT(
+      state,
+      { answerKey, taskKey, completed, completionEdit },
+    ) {
+      const task =
+        state.testAnswerDocument?.taskAnswers?.[answerKey]?.tasks?.[taskKey]
+      if (task) {
+        Object.assign(task, { completed, attempted: true, completionEdit })
+      }
+    },
     SET_TASK_MEDIA_URL(state, { taskIndex, mediaType, url, size, userId }) {
       const currentTaskMedia = state.mediaUrls[taskIndex] || {}
 
@@ -293,7 +303,9 @@ export default {
         userId &&
         state.testAnswerDocument?.taskAnswers?.[userId]?.tasks?.[taskIndex]
       ) {
-        state.testAnswerDocument.taskAnswers[userId].tasks[taskIndex].syncedStart = true
+        state.testAnswerDocument.taskAnswers[userId].tasks[
+          taskIndex
+        ].syncedStart = true
       }
 
       if (size) {
